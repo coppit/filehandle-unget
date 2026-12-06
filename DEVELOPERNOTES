@@ -6,31 +6,39 @@ $ git clone https://github.com/coppit/filehandle-unget.git
 
 Check for any open issues and recent test failures:
 - https://github.com/coppit/filehandle-unget/issues
+- https://github.com/coppit/filehandle-unget/actions
+- https://www.cpantesters.org/distro/F/FileHandle-Unget.html
 - Older tickets: https://rt.cpan.org/Public/Dist/Display.html?Name=FileHandle-Unget
-- http://www.cpantesters.org/distro/F/FileHandle-Unget.html
+
+Install the author test dependencies once:
+  cpanm --with-develop --installdeps .
 
 Checklist for a release:
 - Be sure to add new test cases for new features
-- Make sure version number increases.
-- Add version changes to CHANGES
+- Update $VERSION in lib/FileHandle/Unget.pm:
+  - A release with new features adds 0.01 and resets the last two digits
+    to 00 (e.g. 0.1634 -> 0.1700)
+  - A bug-fix-only release adds 0.0001 (e.g. 0.1634 -> 0.1635)
+- Add the changes to Changes. Replace "Not Released" with today's date
+  (YYYY-MM-DD) when you release.
 - Add new module dependencies to Makefile.PL, and update README.md
-- Make sure there are no uncommitted changes:
+- Make sure there are no uncommitted changes, and that CI is green:
   git status
 - Clean and test:
   make realclean
   perl Makefile.PL
   make test
-  prove -lr xt  # Author tests: POD and Perl::Critic
+  prove -lr xt   # Author tests: POD, Perl::Critic and Changes format
   make distcheck # Update MANIFEST and MANIFEST.SKIP if necessary.
   make disttest
 - Make the dist:
   make dist
-- Install the distribution file elsewhere to test it.
+- Install the distribution file elsewhere to test it:
+  cpanm FileHandle-Unget-X.XXXX.tar.gz
 - Upload to CPAN:
-    http://pause.perl.org/pause/authenquery
-  or
-    cpan-upload FileHandle-Unget-X.XX.tar.gz
+    cpan-upload FileHandle-Unget-X.XXXX.tar.gz
+  or https://pause.perl.org/pause/authenquery
 - Tag the release for easy retrieval later
-  git tag -a v0.1633 -m 'Version 0.1633'
-- Push changes to github:
-  git push
+  git tag -a vX.XXXX -m 'Version X.XXXX'
+- Push changes and tags to GitHub:
+  git push --follow-tags
