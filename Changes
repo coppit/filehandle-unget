@@ -1,6 +1,6 @@
 Revision history for FileHandle-Unget
 
-0.1700  Not Released
+0.1700  2026-12-06
   - Fix minimum perl version
   - Switch the build from Module::Install to plain ExtUtils::MakeMaker
   - Report bugs on GitHub Issues instead of RT
