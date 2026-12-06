@@ -15,8 +15,6 @@ To use this module, you need perl 5.8.1 or newer and:
 
 - Scalar::Util 1.14 or newer
 
-The tests need only modules that come with perl.
-
 ## Installation
 
 The easiest way to install is with a CPAN client:
