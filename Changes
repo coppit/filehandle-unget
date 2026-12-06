@@ -1,5 +1,11 @@
 Revision history for FileHandle-Unget
 
+0.1701  Not Released
+  - Add a release workflow that uploads to CPAN after the maintainer
+    approves it, then creates a GitHub release
+  - Shorten the README's dependency notes, and keep the copyright year only
+    in the README
+
 0.1700  2026-12-06
   - Fix minimum perl version
   - Switch the build from Module::Install to plain ExtUtils::MakeMaker

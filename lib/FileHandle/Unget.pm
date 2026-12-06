@@ -11,7 +11,7 @@ use 5.008001;
 
 our @ISA = qw( Exporter FileHandle );
 
-our $VERSION = '0.1700';
+our $VERSION = '0.1701';
 
 our @EXPORT = @FileHandle::EXPORT;
 our @EXPORT_OK = @FileHandle::EXPORT_OK;
