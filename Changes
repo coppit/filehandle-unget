@@ -1,6 +1,6 @@
 Revision history for FileHandle-Unget
 
-0.1701  Not Released
+0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
     approves it, then creates a GitHub release
   - Shorten the README's dependency notes, and keep the copyright year only
