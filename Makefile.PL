@@ -32,8 +32,9 @@ WriteMakefile(
     prereqs => {
       develop => {
         requires => {
-          'Test::Perl::Critic' => 0,
-          'Test::Pod'          => '1.41',
+          'Test::CPAN::Changes' => '0.4',
+          'Test::Perl::Critic'  => 0,
+          'Test::Pod'           => '1.41',
         },
       },
     },

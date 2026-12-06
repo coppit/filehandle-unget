@@ -1,4 +1,4 @@
-CHANGES
+Changes
 LICENSE
 MANIFEST
 Makefile.PL
@@ -32,5 +32,6 @@ t/ungetc.t
 t/ungets.t
 
 # Author tests
+xt/author/changes.t
 xt/author/critic.t
 xt/author/pod.t
