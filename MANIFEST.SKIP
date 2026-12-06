@@ -26,6 +26,8 @@
 t/000_standard__
 
 # Other stuff
+^FileHandle-Unget-
+^\.github/
 ^todo$
 ^DEVELOPERNOTES$
 ^announce.sample$

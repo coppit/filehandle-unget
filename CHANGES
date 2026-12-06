@@ -1,5 +1,6 @@
 Version 0.1635:
 - Fix minimum perl version
+- Switch the build from Module::Install to plain ExtUtils::MakeMaker
 
 Version 0.1634:
 - Fix Makefile.PL warning
