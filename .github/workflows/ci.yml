@@ -60,13 +60,12 @@ jobs:
           distribution: ${{ matrix.distribution }}
       - name: Install dependencies
         run: cpanm --notest --installdeps .
+      # Run perl directly rather than through bash: on Windows, bash would
+      # find Git's own perl instead of Strawberry Perl.
+      - name: Configure
+        run: perl Makefile.PL
       - name: Build and test
-        shell: bash
-        run: |
-          make="$(perl -MConfig -e 'print $Config{make}')"
-          perl Makefile.PL
-          "$make"
-          "$make" test
+        run: perl -MConfig -e 'exit(system($Config{make}, q(test)) >> 8)'
 
   author:
     name: Author tests and distribution check
