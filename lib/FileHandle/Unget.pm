@@ -1,6 +1,7 @@
 package FileHandle::Unget;
 
 use strict;
+use warnings;
 use Symbol;
 use FileHandle;
 use Exporter;
@@ -203,6 +204,7 @@ sub clear_input_record_separator
 package FileHandle::Unget::Tie;
 
 use strict;
+use warnings;
 use FileHandle;
 use bytes;
 
@@ -249,7 +251,7 @@ sub AUTOLOAD
         # while 1 inner references still exist". Not sure what's the "right
         # thing" to do here.
         {
-          local $^W = 0;
+          no warnings 'untie';
           untie *{$self->{'fh'}};
         }
 
@@ -295,7 +297,7 @@ sub binmode
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -322,7 +324,7 @@ sub fileno
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -358,7 +360,7 @@ sub getline
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -431,7 +433,7 @@ sub getlines
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -504,7 +506,7 @@ sub getc
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -536,7 +538,7 @@ sub read
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -602,7 +604,7 @@ sub seek
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -666,7 +668,7 @@ sub tell
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
@@ -696,7 +698,7 @@ sub eof
   # while 1 inner references still exist". Not sure what's the "right
   # thing" to do here.
   {
-    local $^W = 0;
+    no warnings 'untie';
     untie *{$self->{'fh'}};
   }
 
