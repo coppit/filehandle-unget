@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 
-use 5.008;
+use 5.008001;
 use strict;
 use warnings;
 
@@ -12,7 +12,7 @@ WriteMakefile(
   VERSION_FROM     => 'lib/FileHandle/Unget.pm',
   ABSTRACT_FROM    => 'lib/FileHandle/Unget.pm',
   LICENSE          => 'gpl_2',
-  MIN_PERL_VERSION => '5.008',
+  MIN_PERL_VERSION => '5.008001',
 
   CONFIGURE_REQUIRES => {
     'ExtUtils::MakeMaker' => '6.64',

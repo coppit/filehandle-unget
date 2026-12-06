@@ -6,7 +6,7 @@ use FileHandle;
 use Exporter;
 use Scalar::Util qw( weaken );
 
-use 5.005;
+use 5.008001;
 
 use vars qw( @ISA $VERSION $AUTOLOAD @EXPORT @EXPORT_OK );
 
@@ -205,8 +205,6 @@ package FileHandle::Unget::Tie;
 use strict;
 use FileHandle;
 use bytes;
-
-use 5.000;
 
 use vars qw( $VERSION $AUTOLOAD @ISA );
 
