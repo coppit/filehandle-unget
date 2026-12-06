@@ -23,7 +23,6 @@ WriteMakefile(
   },
 
   TEST_REQUIRES => {
-    'File::Slurper'         => 0,
     'File::Spec::Functions' => 0,
     'Test::More'            => 0,
   },

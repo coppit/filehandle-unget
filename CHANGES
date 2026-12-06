@@ -10,6 +10,7 @@ Version 0.1635:
 - Enable warnings in the module, and silence only the expected "untie
   attempted" warning instead of turning off all warnings around untie
 - Declare package variables with "our" instead of "use vars"
+- Drop the File::Slurper test dependency; the tests now need only core modules
 
 Version 0.1634:
 - Fix Makefile.PL warning
