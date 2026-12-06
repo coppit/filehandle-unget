@@ -30,6 +30,14 @@ WriteMakefile(
 
   META_MERGE => {
     'meta-spec' => { version => 2 },
+    prereqs => {
+      develop => {
+        requires => {
+          'Test::Perl::Critic' => 0,
+          'Test::Pod'          => '1.41',
+        },
+      },
+    },
     resources => {
       repository => {
         type => 'git',

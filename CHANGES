@@ -2,6 +2,8 @@ Version 0.1635:
 - Fix minimum perl version
 - Switch the build from Module::Install to plain ExtUtils::MakeMaker
 - Report bugs on GitHub Issues instead of RT
+- Move the POD and Perl::Critic checks to author tests in xt/author, and drop
+  the compile test, so users no longer need Test::Compile to install
 
 Version 0.1634:
 - Fix Makefile.PL warning
