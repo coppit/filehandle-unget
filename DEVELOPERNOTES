@@ -13,7 +13,7 @@ Checklist for a release:
 - Be sure to add new test cases for new features
 - Make sure version number increases.
 - Add version changes to CHANGES
-- Add new module dependencies to Makefile.PL, and update README
+- Add new module dependencies to Makefile.PL, and update README.md
 - Make sure there are no uncommitted changes:
   git status
 - Clean and test:

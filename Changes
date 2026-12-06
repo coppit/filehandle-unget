@@ -15,6 +15,9 @@ Revision history for FileHandle-Unget
   - Drop the File::Slurper test dependency; the tests now need only core modules
   - Rename CHANGES to Changes in the standard format, with an author test to
     keep it that way
+  - Convert the README to Markdown (README.md) and refresh it: current
+    install instructions, GitHub links, and remove a security note that did
+    not apply to this module
 
 0.1634  2018-07-12
   - Fix Makefile.PL warning
