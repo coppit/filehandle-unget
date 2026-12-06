@@ -887,7 +887,8 @@ opening the filehandle. I'm not aware of any workaround for this bug that
 FileHandle::Unget could implement. However, the module does detect this
 situation and prints a warning.
 
-Contact david@coppit.org for bug reports and suggestions.
+Please report bugs and suggestions at
+L<https://github.com/coppit/filehandle-unget/issues>.
 
 
 =head1 AUTHOR

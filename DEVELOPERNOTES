@@ -5,7 +5,8 @@ git checkout:
 $ git clone https://github.com/coppit/filehandle-unget.git
 
 Check for any open issues and recent test failures:
-- http://rt.cpan.org/Public/Dist/Display.html?Name=FileHandle-Unget
+- https://github.com/coppit/filehandle-unget/issues
+- Older tickets: https://rt.cpan.org/Public/Dist/Display.html?Name=FileHandle-Unget
 - http://www.cpantesters.org/distro/F/FileHandle-Unget.html
 
 Checklist for a release:

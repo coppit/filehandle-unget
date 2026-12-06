@@ -37,7 +37,7 @@ WriteMakefile(
         web  => 'https://github.com/coppit/filehandle-unget',
       },
       bugtracker => {
-        web => 'https://rt.cpan.org/Public/Dist/Display.html?Name=FileHandle-Unget',
+        web => 'https://github.com/coppit/filehandle-unget/issues',
       },
     },
   },
