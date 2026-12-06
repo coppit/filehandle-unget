@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: cpanm --notest --installdeps .
+        run: cpanm --notest --with-recommends --installdeps .
       - name: Build and test
         run: |
           perl Makefile.PL
@@ -59,7 +59,7 @@ jobs:
           perl-version: latest
           distribution: ${{ matrix.distribution }}
       - name: Install dependencies
-        run: cpanm --notest --installdeps .
+        run: cpanm --notest --with-recommends --installdeps .
       # Run perl directly rather than through bash: on Windows, bash would
       # find Git's own perl instead of Strawberry Perl.
       - name: Configure
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: cpanm --notest --with-develop --installdeps .
+        run: cpanm --notest --with-develop --with-recommends --installdeps .
       - name: Author tests
         run: prove -lr xt
       - name: Distribution check
