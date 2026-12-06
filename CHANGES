@@ -9,6 +9,7 @@ Version 0.1635:
 - Use a plain version string, which every toolchain can parse
 - Enable warnings in the module, and silence only the expected "untie
   attempted" warning instead of turning off all warnings around untie
+- Declare package variables with "our" instead of "use vars"
 
 Version 0.1634:
 - Fix Makefile.PL warning

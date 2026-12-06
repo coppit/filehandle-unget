@@ -9,14 +9,12 @@ use Scalar::Util qw( weaken );
 
 use 5.008001;
 
-use vars qw( @ISA $VERSION $AUTOLOAD @EXPORT @EXPORT_OK );
+our @ISA = qw( Exporter FileHandle );
 
-@ISA = qw( Exporter FileHandle );
+our $VERSION = '0.1635';
 
-$VERSION = '0.1635';
-
-@EXPORT = @FileHandle::EXPORT;
-@EXPORT_OK = @FileHandle::EXPORT_OK;
+our @EXPORT = @FileHandle::EXPORT;
+our @EXPORT_OK = @FileHandle::EXPORT_OK;
 
 # Based on dump_methods from this most helpful post by MJD:
 # http://groups.google.com/groups?selm=20020621182734.15920.qmail%40plover.com
@@ -208,11 +206,11 @@ use warnings;
 use FileHandle;
 use bytes;
 
-use vars qw( $VERSION $AUTOLOAD @ISA );
+our @ISA = qw( IO::Handle );
 
-@ISA = qw( IO::Handle );
+our $VERSION = '0.10';
 
-$VERSION = '0.10';
+our $AUTOLOAD;
 
 #-------------------------------------------------------------------------------
 
