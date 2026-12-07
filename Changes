@@ -1,5 +1,10 @@
 Revision history for FileHandle-Unget
 
+0.1702  Not Released
+  - Drop Broc Seib from the README copyright line; he wrote CGI::Cache, not
+    this module
+  - Rename the test helper module to t/Test/Utils.pm, as in the other dists
+
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
     approves it, then creates a GitHub release
