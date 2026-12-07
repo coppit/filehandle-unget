@@ -3,8 +3,8 @@ use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
 use Test::More tests => 13;
 use File::Temp;
-use lib 't/lib';
-use TestHelpers qw( read_text );
+use lib 't';
+use Test::Utils qw( read_text );
 
 my $tmp = File::Temp->new();
 close $tmp;

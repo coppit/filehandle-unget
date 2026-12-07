@@ -4,8 +4,8 @@ use File::Spec::Functions qw(:ALL);
 use Test::More tests => 3;
 use Config;
 use File::Temp;
-use lib 't/lib';
-use TestHelpers qw( read_text );
+use lib 't';
+use Test::Utils qw( read_text );
 
 # -------------------------------------------------------------------------------
 

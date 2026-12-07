@@ -9,7 +9,7 @@ TODO
 lib/FileHandle/Unget.pm
 
 # Tests
-t/lib/TestHelpers.pm
+t/Test/Utils.pm
 t/stdin_tell_bug.t
 t/binmode_bug.t
 t/buffer.t

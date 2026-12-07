@@ -1,4 +1,4 @@
-package TestHelpers;
+package Test::Utils;
 
 # Small helpers shared by the tests, so that they need only core modules.
 
