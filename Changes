@@ -13,6 +13,8 @@ Revision history for FileHandle-Unget
   - Return the real result of close(), print(), printf(), syswrite(), open()
     and binmode() instead of always true, so close() reports a failed pipe
   - Fix binmode() ignoring its layer argument and warning about it
+  - Fix seek($fh, N, 1) within the unget buffer of an unseekable handle such
+    as a pipe failing with "Seeking forward is not yet implemented"
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer

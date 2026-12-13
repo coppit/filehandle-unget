@@ -530,22 +530,26 @@ sub seek
     return 1;
   }
 
+  # Positions in the file, and in the stream that the reader sees, which starts with the unget buffer
+  my $file_position = tell $self->{'fh'};
+  my $read_position = $file_position - length $self->{'filehandle_unget_buffer'};
+
   my $absolute_position;
 
   $absolute_position = $position if $whence == 0;
-  $absolute_position = $self->tell + $position if $whence == 1;
+  $absolute_position = $read_position + $position if $whence == 1;
   $absolute_position = -s $self->{'fh'} + $position if $whence == 2;
 
   my $status = 0;
 
-  if ($absolute_position > tell $self->{'fh'})
+  if ($absolute_position > $file_position)
   {
     warn "Seeking forward is not yet implemented in " . __PACKAGE__ . "\n";
   }
   # Bytes before the unget buffer have been consumed, so we can't seek backward to them
-  elsif ($absolute_position >= $self->tell)
+  elsif ($absolute_position >= $read_position)
   {
-    substr($self->{'filehandle_unget_buffer'}, 0, $absolute_position - $self->tell) = '';
+    substr($self->{'filehandle_unget_buffer'}, 0, $absolute_position - $read_position) = '';
     $status = 1;
   }
 
