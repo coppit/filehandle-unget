@@ -199,7 +199,7 @@ use strict;
 use warnings;
 
 use FileHandle;
-use bytes;
+use bytes ();
 
 our @ISA = qw( IO::Handle );
 
@@ -544,7 +544,7 @@ sub seek
 
   # Positions in the file, and in the stream that the reader sees, which starts with the unget buffer
   my $file_position = tell $self->{'fh'};
-  my $read_position = $file_position - length $self->{'filehandle_unget_buffer'};
+  my $read_position = $file_position - $self->_byte_length($self->{'filehandle_unget_buffer'});
 
   my $absolute_position;
 
@@ -561,7 +561,17 @@ sub seek
   # Bytes before the unget buffer have been consumed, so we can't seek backward to them
   elsif ($absolute_position >= $read_position)
   {
-    substr($self->{'filehandle_unget_buffer'}, 0, $absolute_position - $read_position) = '';
+    # Skip whole characters until the requested number of bytes is reached
+    my $bytes_to_skip = $absolute_position - $read_position;
+    my $chars_to_skip = 0;
+
+    while ($bytes_to_skip > 0)
+    {
+      $bytes_to_skip -= $self->_byte_length(substr($self->{'filehandle_unget_buffer'}, $chars_to_skip, 1));
+      $chars_to_skip++;
+    }
+
+    substr($self->{'filehandle_unget_buffer'}, 0, $chars_to_skip) = '';
     $status = 1;
   }
 
@@ -580,7 +590,7 @@ sub tell
   $self->_untie;
 
   my $file_position = tell $self->{'fh'};
-  $file_position -= length($self->{'filehandle_unget_buffer'}) unless $file_position == -1;
+  $file_position -= $self->_byte_length($self->{'filehandle_unget_buffer'}) unless $file_position == -1;
 
   $self->_retie;
 
@@ -600,6 +610,21 @@ sub eof
   $self->{'eof_called'} = 1;
 
   return $eof;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# The length in bytes of text from the unget buffer. Like the built-ins, tell() and seek() count bytes, but the unget
+# buffer holds characters, which can take more than one byte each when the handle has a layer such as
+# :encoding(UTF-8). The handle must be untied.
+sub _byte_length
+{
+  my $self = shift;
+  my $text = shift;
+
+  utf8::upgrade($text) if grep { $_ eq 'utf8' } PerlIO::get_layers($self->{'fh'});
+
+  return bytes::length($text);
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
