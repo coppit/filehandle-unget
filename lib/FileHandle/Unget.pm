@@ -6,6 +6,7 @@ use warnings;
 
 use Exporter;
 use FileHandle;
+use Symbol ();
 use Scalar::Util qw( weaken );
 
 our @ISA = qw( Exporter FileHandle );
@@ -75,12 +76,12 @@ sub new
 {
   my $class = shift;
 
-  # An existing filehandle gets unget support added to it. A glob such as *FH is replaced by a reference to it, as for
-  # \*FH.
+  # An existing filehandle gets unget support added to it. A glob such as *FH is replaced by a reference to
+  # it.
   if (defined $_[0] && defined fileno $_[0])
   {
     my $fh = shift;
-    $fh = \*{$fh} if ref \$fh eq 'GLOB';
+    $fh = Symbol::qualify_to_ref("$fh", scalar caller) unless ref $fh;
 
     return $class->_tie_unget_buffer($fh);
   }
