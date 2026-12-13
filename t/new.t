@@ -1,7 +1,7 @@
 use strict;
 use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
-use Test::More tests => 12;
+use Test::More tests => 13;
 use File::Temp;
 use lib 't';
 use Test::Utils qw( read_text );
@@ -95,4 +95,13 @@ close $tmp;
   is($result,8,'Number of bytes read (filehandle)');
 
   $fh->close;
+}
+
+# Inherited class methods must keep working after the first call
+{
+  FileHandle::Unget->new_tmpfile;
+  my $fh = eval { FileHandle::Unget->new_tmpfile };
+
+  # 13
+  ok(defined $fh, 'Second call to a class method');
 }
