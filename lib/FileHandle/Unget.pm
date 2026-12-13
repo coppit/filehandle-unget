@@ -225,9 +225,10 @@ sub AUTOLOAD
     return &$sub($self, @_) if defined &$sub;
 
     $self->_untie;
-    $self->{'fh'}->$sub(@_);
+    my @result = wantarray ? $self->{'fh'}->$sub(@_) : scalar $self->{'fh'}->$sub(@_);
+    $self->_retie;
 
-    return $self->_retie;
+    return wantarray ? @result : $result[0];
   };
 
   goto &$name;
@@ -268,12 +269,13 @@ sub _untie
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-# Returns the tie object, so callers that return this report success
 sub _retie
 {
   my $self = shift;
 
-  return tie *{$self->{'fh'}}, __PACKAGE__, $self;
+  tie *{$self->{'fh'}}, __PACKAGE__, $self;
+
+  return;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
@@ -287,16 +289,11 @@ sub binmode
 
   $self->_untie;
 
-  if (@_)
-  {
-    binmode $self->{'fh'}, @_;
-  }
-  else
-  {
-    binmode $self->{'fh'};
-  }
+  my $result = @_ ? binmode($self->{'fh'}, $_[0]) : binmode($self->{'fh'});
 
-  return $self->_retie;
+  $self->_retie;
+
+  return $result;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------

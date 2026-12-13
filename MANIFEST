@@ -10,9 +10,11 @@ lib/FileHandle/Unget.pm
 # Tests
 t/Test/Utils.pm
 t/stdin_tell_bug.t
+t/binmode_layer.t
 t/binmode_bug.t
 t/buffer.t
 t/class_pipe.t
+t/close.t
 t/core_pipe.t
 t/dumper.t
 t/eof.t
