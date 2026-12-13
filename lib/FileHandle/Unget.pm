@@ -75,8 +75,15 @@ sub new
 {
   my $class = shift;
 
-  # An existing filehandle gets unget support added to it
-  return $class->_tie_unget_buffer(shift) if defined $_[0] && defined fileno $_[0];
+  # An existing filehandle gets unget support added to it. A glob such as *FH is replaced by a reference to it, as for
+  # \*FH.
+  if (defined $_[0] && defined fileno $_[0])
+  {
+    my $fh = shift;
+    $fh = \*{$fh} if ref \$fh eq 'GLOB';
+
+    return $class->_tie_unget_buffer($fh);
+  }
 
   my $self = $class->SUPER::new(@_);
   return undef unless defined $self; ## no critic (ProhibitExplicitReturnUndef)
@@ -642,8 +649,8 @@ with the following exceptions.
 =item new ( ARGS )
 
 The constructor is exactly the same as that of FileHandle, except that you can
-also call it with an existing IO::Handle object to "attach" unget semantics to
-a pre-existing handle.
+also call it with an existing IO::Handle object, or a filehandle glob such as
+*FH or \*FH, to "attach" unget semantics to a pre-existing handle.
 
 
 =item $fh->ungetc ( ORD )

@@ -2,7 +2,7 @@ use strict;
 use warnings;
 use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
-use Test::More tests => 13;
+use Test::More tests => 14;
 use File::Temp;
 use lib 't';
 use Test::Utils qw( read_text );
@@ -106,4 +106,16 @@ close $tmp;
 
   # 13
   is(getc($fh), 'x', 'Unget on a second new_tmpfile handle');
+}
+
+# A bareword filehandle passed as a glob
+{
+  open FH, '<', $tmp->filename or die "Can't open $tmp: $!";
+  my $fh = FileHandle::Unget->new(*FH);
+  $fh->ungets("x\n");
+
+  # 14
+  is(scalar <FH>, "x\n", 'new(*FH)');
+
+  close FH;
 }
