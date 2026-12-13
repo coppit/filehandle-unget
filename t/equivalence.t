@@ -4,7 +4,7 @@ use warnings;
 use FileHandle;
 use FileHandle::Unget;
 use File::Temp;
-use Test::More tests => 2;
+use Test::More tests => 3;
 
 my $data = "a.b|c\nd|e\r\n\npara2 line\n\n\nend|\n\n|x";
 
@@ -122,4 +122,18 @@ sub read_records
 
   # 2
   is_deeply(\@mismatches, [], 'read() with each length and offset');
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# Closing the filehandle discards the unget buffer
+{
+  my $fh = open_ungot(3, 0);
+  close $fh;
+
+  # The warning comes from inside the module, so 'no warnings' here can't silence it
+  local $SIG{__WARN__} = sub { warn @_ unless $_[0] =~ /on closed filehandle/ };
+
+  # 3
+  ok(!defined <$fh>, 'readline() after close()');
 }

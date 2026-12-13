@@ -217,7 +217,8 @@ sub TIEHANDLE
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-# These tie methods call the real filehandle's method
+# These tie methods call the real filehandle's method. Closing or reopening the filehandle discards the unget buffer,
+# as it does PerlIO's own.
 {
   my %methods = (PRINT => 'print', PRINTF => 'printf', WRITE => 'syswrite', CLOSE => 'close', OPEN => 'open');
 
@@ -229,6 +230,8 @@ sub TIEHANDLE
     *{$tie_method} = sub
     {
       my $self = shift;
+
+      $self->{'filehandle_unget_buffer'} = '' if $method eq 'close' || $method eq 'open';
 
       $self->_untie;
       my @result = wantarray ? $self->{'fh'}->$method(@_) : scalar $self->{'fh'}->$method(@_);

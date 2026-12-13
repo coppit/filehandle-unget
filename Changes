@@ -28,6 +28,8 @@ Revision history for FileHandle-Unget
   - Define the tie methods directly instead of through AUTOLOAD, and use
     lexical filehandles in the documentation and indirect-object-free
     constructor calls in the tests
+  - Discard ungot data when the filehandle is closed or reopened, as
+    FileHandle does, instead of returning it from the next read
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
