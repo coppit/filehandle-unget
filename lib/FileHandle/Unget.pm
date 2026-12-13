@@ -51,8 +51,8 @@ sub wrap_methods
         return $self->$super(@_);
       }
 
-      $method = "FileHandle::$method";
-      return &$method(@_);
+      my $function = "FileHandle::$method";
+      return &$function(@_);
     };
   }
 
