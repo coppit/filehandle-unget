@@ -32,6 +32,8 @@ Revision history for FileHandle-Unget
     FileHandle does, instead of returning it from the next read
   - Accept a bareword filehandle glob in new(*FH), which died with "Can't
     weaken a nonreference"
+  - Note in the documentation that since Perl 5.8, FileHandle's own ungetc()
+    can push back more than one character
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer

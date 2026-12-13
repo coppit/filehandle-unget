@@ -632,10 +632,13 @@ provides a version of ungetc that allows you to unget more than one character.
 It also provides ungets to unget a string.
 
 This module is useful if the filehandle refers to a stream for which you can't
-just C<seek()> backwards. Some operating systems support multi-byte
-C<ungetc()>, but this is not guaranteed. Use this module if you want a
-portable solution. In addition, on some operating systems, eof() will not be
-reset if you ungetc after having read to the end of the file.
+just C<seek()> backwards.
+
+Since Perl 5.8, the C<ungetc()> method of a plain FileHandle can also push back
+any number of characters, including on pipes and after reaching the end of the
+file, so this module is no longer needed for that alone. It still provides
+C<ungets()> to push back a string in one call, C<buffer()> to inspect or
+replace the pushed-back data, and a per-filehandle input record separator.
 
 NOTE: Using C<sysread()> with C<ungetc()> and other buffering functions is
 still a bad idea.
