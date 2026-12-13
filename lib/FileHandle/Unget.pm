@@ -98,6 +98,18 @@ sub new_from_fd
 
 #-----------------------------------------------------------------------------------------------------------------------
 
+sub new_tmpfile
+{
+  my $class = shift;
+
+  my $self = $class->SUPER::new_tmpfile(@_);
+  return undef unless defined $self; ## no critic (ProhibitExplicitReturnUndef)
+
+  return $class->_tie_unget_buffer($self);
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
 # Tie the filehandle to FileHandle::Unget::Tie, which holds the unget buffer and serves reads from it before the
 # filehandle, then bless the filehandle into $class.
 sub _tie_unget_buffer
@@ -187,7 +199,7 @@ use strict;
 use warnings;
 
 use FileHandle;
-use bytes;
+use bytes ();
 
 our @ISA = qw( IO::Handle );
 
@@ -225,9 +237,10 @@ sub AUTOLOAD
     return &$sub($self, @_) if defined &$sub;
 
     $self->_untie;
-    $self->{'fh'}->$sub(@_);
+    my @result = wantarray ? $self->{'fh'}->$sub(@_) : scalar $self->{'fh'}->$sub(@_);
+    $self->_retie;
 
-    return $self->_retie;
+    return wantarray ? @result : $result[0];
   };
 
   goto &$name;
@@ -268,12 +281,13 @@ sub _untie
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-# Returns the tie object, so callers that return this report success
 sub _retie
 {
   my $self = shift;
 
-  return tie *{$self->{'fh'}}, __PACKAGE__, $self;
+  tie *{$self->{'fh'}}, __PACKAGE__, $self;
+
+  return;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
@@ -287,16 +301,11 @@ sub binmode
 
   $self->_untie;
 
-  if (@_)
-  {
-    binmode $self->{'fh'}, @_;
-  }
-  else
-  {
-    binmode $self->{'fh'};
-  }
+  my $result = @_ ? binmode($self->{'fh'}, $_[0]) : binmode($self->{'fh'});
 
-  return $self->_retie;
+  $self->_retie;
+
+  return $result;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
@@ -533,22 +542,36 @@ sub seek
     return 1;
   }
 
+  # Positions in the file, and in the stream that the reader sees, which starts with the unget buffer
+  my $file_position = tell $self->{'fh'};
+  my $read_position = $file_position - $self->_byte_length($self->{'filehandle_unget_buffer'});
+
   my $absolute_position;
 
   $absolute_position = $position if $whence == 0;
-  $absolute_position = $self->tell + $position if $whence == 1;
+  $absolute_position = $read_position + $position if $whence == 1;
   $absolute_position = -s $self->{'fh'} + $position if $whence == 2;
 
   my $status = 0;
 
-  if ($absolute_position > tell $self->{'fh'})
+  if ($absolute_position > $file_position)
   {
     warn "Seeking forward is not yet implemented in " . __PACKAGE__ . "\n";
   }
   # Bytes before the unget buffer have been consumed, so we can't seek backward to them
-  elsif ($absolute_position >= $self->tell)
+  elsif ($absolute_position >= $read_position)
   {
-    substr($self->{'filehandle_unget_buffer'}, 0, $absolute_position - $self->tell) = '';
+    # Skip whole characters until the requested number of bytes is reached
+    my $bytes_to_skip = $absolute_position - $read_position;
+    my $chars_to_skip = 0;
+
+    while ($bytes_to_skip > 0)
+    {
+      $bytes_to_skip -= $self->_byte_length(substr($self->{'filehandle_unget_buffer'}, $chars_to_skip, 1));
+      $chars_to_skip++;
+    }
+
+    substr($self->{'filehandle_unget_buffer'}, 0, $chars_to_skip) = '';
     $status = 1;
   }
 
@@ -567,7 +590,7 @@ sub tell
   $self->_untie;
 
   my $file_position = tell $self->{'fh'};
-  $file_position -= length($self->{'filehandle_unget_buffer'}) unless $file_position == -1;
+  $file_position -= $self->_byte_length($self->{'filehandle_unget_buffer'}) unless $file_position == -1;
 
   $self->_retie;
 
@@ -587,6 +610,21 @@ sub eof
   $self->{'eof_called'} = 1;
 
   return $eof;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# The length in bytes of text from the unget buffer. Like the built-ins, tell() and seek() count bytes, but the unget
+# buffer holds characters, which can take more than one byte each when the handle has a layer such as
+# :encoding(UTF-8). The handle must be untied.
+sub _byte_length
+{
+  my $self = shift;
+  my $text = shift;
+
+  utf8::upgrade($text) if grep { $_ eq 'utf8' } PerlIO::get_layers($self->{'fh'});
+
+  return bytes::length($text);
 }
 
 #-----------------------------------------------------------------------------------------------------------------------

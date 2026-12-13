@@ -1,7 +1,7 @@
 use strict;
 use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
-use Test::More tests => 3;
+use Test::More tests => 4;
 use File::Temp;
 
 my $tmp = File::Temp->new();
@@ -38,6 +38,23 @@ my $tmp = File::Temp->new();
 
   # 3
   is($line,"first line\n",'Seek backward');
+
+  $fh->close;
+}
+
+# Seek forward within the unget buffer of a pipe, which can't seek
+{
+  my $fh = new FileHandle::Unget(qq{"$^X" -e "print q(abcdefghij)" |});
+
+  my $buffer;
+  read($fh, $buffer, 6);
+  $fh->ungets($buffer);
+
+  seek($fh, 2, 1);
+  read($fh, $buffer, 4);
+
+  # 4
+  is($buffer, 'cdef', 'Seek forward on a pipe');
 
   $fh->close;
 }

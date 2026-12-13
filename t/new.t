@@ -97,11 +97,12 @@ close $tmp;
   $fh->close;
 }
 
-# Inherited class methods must keep working after the first call
+# Inherited class methods must keep working after the first call, and new_tmpfile must support unget
 {
   FileHandle::Unget->new_tmpfile;
-  my $fh = eval { FileHandle::Unget->new_tmpfile };
+  my $fh = FileHandle::Unget->new_tmpfile;
+  $fh->ungets('x');
 
   # 13
-  ok(defined $fh, 'Second call to a class method');
+  is(getc($fh), 'x', 'Unget on a second new_tmpfile handle');
 }
