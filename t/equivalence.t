@@ -1,0 +1,87 @@
+use strict;
+use warnings;
+
+use FileHandle;
+use FileHandle::Unget;
+use File::Temp;
+use Test::More tests => 1;
+
+my $data = "a.b|c\nd|e\r\n\npara2 line\n\n\nend|\n\n|x";
+
+my $tmp = File::Temp->new();
+binmode $tmp;
+print $tmp $data;
+close $tmp;
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# Open the file, read $count characters and unget them, in two pieces if $split is set
+sub open_ungot
+{
+  my $count = shift;
+  my $split = shift;
+
+  my $fh = FileHandle::Unget->new($tmp->filename);
+  binmode $fh;
+
+  my $buffer = '';
+  read($fh, $buffer, $count);
+
+  my $half = $split ? int(length($buffer) / 2) : 0;
+  $fh->ungets(substr($buffer, $half));
+  $fh->ungets(substr($buffer, 0, $half));
+
+  return $fh;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+sub read_records
+{
+  my $fh = shift;
+  my $context = shift;
+
+  return [<$fh>] if $context eq 'list';
+
+  my @records;
+
+  while (defined(my $record = <$fh>))
+  {
+    push @records, $record;
+  }
+
+  return \@records;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# Whatever has been ungot, and whatever $/ is, readline() must return the same records as for a FileHandle
+{
+  my @mismatches;
+
+  for my $separator ("\n", '|', '.', "\r\n", "\n\n", '', \3, undef)
+  {
+    local $/ = $separator;
+
+    for my $context ('scalar', 'list')
+    {
+      my $plain_fh = FileHandle->new($tmp->filename);
+      binmode $plain_fh;
+      my $expected = read_records($plain_fh, $context);
+
+      for my $count (0 .. length $data)
+      {
+        for my $split (0, 1)
+        {
+          my $records = read_records(open_ungot($count, $split), $context);
+
+          push @mismatches, "\$/ = " . (defined $separator ? "'$separator'" : 'undef') . ", $context, $count, $split"
+            unless join("\0", @$records) eq join("\0", @$expected) && @$records == @$expected;
+        }
+      }
+    }
+  }
+
+  # 1
+  is_deeply(\@mismatches, [], 'readline() with each $/');
+}

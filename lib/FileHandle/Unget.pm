@@ -338,50 +338,8 @@ sub getline
   $self->_untie;
 
   local $/ = $self->{'input_record_separator'} if $self->{'has_input_record_separator'};
-  my $input_record_separator = $/;
 
-  my $line;
-
-  if (defined $input_record_separator && $self->{'filehandle_unget_buffer'} =~ /(.*?$input_record_separator)/)
-  {
-    $line = $1;
-    substr($self->{'filehandle_unget_buffer'}, 0, length $line) = '';
-  }
-  # In slurp mode, read the rest of the file with getlines(). getline() didn't always return all of it on some
-  # platforms.
-  elsif (!defined $input_record_separator)
-  {
-    $line = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # Treat (undef) as no lines, as getlines() below does
-    @other_lines = () if @other_lines && !defined $other_lines[0];
-
-    if ($line eq '' && !@other_lines)
-    {
-      $line = undef;
-    }
-    else
-    {
-      $line .= join('', @other_lines);
-    }
-  }
-  else
-  {
-    $line = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my $templine = $self->{'fh'}->getline(@_);
-
-    if ($line eq '' && !defined $templine)
-    {
-      $line = undef;
-    }
-    elsif (defined $templine)
-    {
-      $line .= $templine;
-    }
-  }
+  my $line = $self->_read_record;
 
   $self->_retie;
 
@@ -397,55 +355,76 @@ sub getlines
   $self->_untie;
 
   local $/ = $self->{'input_record_separator'} if $self->{'has_input_record_separator'};
-  my $input_record_separator = $/;
 
-  my @buffer_lines;
+  my @lines;
 
-  if (defined $input_record_separator)
-  {
-    $self->{'filehandle_unget_buffer'} =~ s/^(.*$input_record_separator)/push @buffer_lines, $1;''/mge;
+  push @lines, $self->_read_record while $self->{'filehandle_unget_buffer'} ne '';
 
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # The unget buffer's last partial line is the start of the filehandle's first line
-    if (@other_lines)
-    {
-      substr($other_lines[0], 0, 0) = $self->{'filehandle_unget_buffer'} if defined $other_lines[0];
-    }
-    elsif ($self->{'filehandle_unget_buffer'} ne '')
-    {
-      unshift @other_lines, $self->{'filehandle_unget_buffer'};
-    }
-
-    $self->{'filehandle_unget_buffer'} = '';
-
-    push @buffer_lines, @other_lines;
-  }
-  else
-  {
-    $buffer_lines[0] = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # At end of file this returns (undef) rather than an empty list. Changing that would change the API.
-    if ($buffer_lines[0] eq '' && !defined $other_lines[0])
-    {
-      $buffer_lines[0] = undef;
-    }
-    else
-    {
-      $buffer_lines[0] .= join('', @other_lines);
-    }
-  }
+  push @lines, $self->{'fh'}->getlines;
 
   $self->_retie;
 
-  return @buffer_lines;
+  return @lines;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub getc
+# Read one record, as readline() does for the current $/: the rest of the file if it's undef, a paragraph if it's '',
+# N characters if it's a reference to N, and otherwise up to and including the separator. The handle must be untied.
+#
+# Records come from the unget buffer first. Once it's empty, the real filehandle does the reading, so that the results
+# are exactly those of readline(), including its end-of-file behavior.
+sub _read_record
+{
+  my $self = shift;
+
+  my $buffer = \$self->{'filehandle_unget_buffer'};
+
+  # Paragraph mode skips leading newlines
+  $$buffer =~ s/^\n+// if defined $/ && !ref $/ && $/ eq '';
+
+  return $self->{'fh'}->getline if $$buffer eq '';
+
+  if (!defined $/)
+  {
+    my $rest = $self->{'fh'}->getline;
+    my $record = $$buffer . (defined $rest ? $rest : '');
+    $$buffer = '';
+
+    return $record;
+  }
+
+  if (ref $/)
+  {
+    my $record = substr($$buffer, 0, ${$/}, '');
+    read($self->{'fh'}, $record, ${$/} - length $record, length $record) if length $record < ${$/};
+
+    return $record;
+  }
+
+  my $separator = $/ eq '' ? "\n\n" : $/;
+
+  my $record = $$buffer;
+  $$buffer = '';
+
+  if (index($record, $separator) == -1)
+  {
+    local $/ = $separator;
+    my $rest = $self->{'fh'}->getline;
+    $record .= $rest if defined $rest;
+  }
+
+  # The separator can be in the buffer, or span the end of the buffer and the start of the line read from the file.
+  # Either way, put back whatever follows it.
+  my $end = index($record, $separator);
+  $$buffer = substr($record, $end + length $separator, length $record, '') if $end != -1;
+
+  return $record;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+sub GETC
 {
   my $self = shift;
 
@@ -720,6 +699,8 @@ Get or set the per-filehandle input record separator. If an argument is
 specified, the input record separator for the filehandle is made independent of
 the global $/. Until this method is called (and after
 clear_input_record_separator is called) the global $/ is used.
+Every value of $/ works, including undef, "" (paragraph mode) and a reference to
+an integer (record mode).
 
 Note that a return value of "undef" is ambiguous. It can either mean that this
 method has never been called with an argument, or it can mean that it was called
