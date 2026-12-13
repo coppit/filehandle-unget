@@ -5,6 +5,9 @@ Revision history for FileHandle-Unget
     this module
   - Rename the test helper module to t/Test/Utils.pm, as in the other dists
   - Remove the empty TODO file
+  - Restyle the code: 120-column lines, separator comments, early returns, one
+    place for the untie/retie around each tie method, and every per-handle
+    field initialized in the constructor
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
