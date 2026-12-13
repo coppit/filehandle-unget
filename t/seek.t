@@ -1,4 +1,5 @@
 use strict;
+use warnings;
 use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
 use Test::More tests => 4;
@@ -15,7 +16,7 @@ my $tmp = File::Temp->new();
 
 # Test seek($fh,###,0) and ungets
 {
-  my $fh = new FileHandle::Unget($tmp->filename);
+  my $fh = FileHandle::Unget->new($tmp->filename);
 
   seek($fh,23,0);
   my $line = <$fh>;
@@ -44,7 +45,7 @@ my $tmp = File::Temp->new();
 
 # Seek forward within the unget buffer of a pipe, which can't seek
 {
-  my $fh = new FileHandle::Unget(qq{"$^X" -e "print q(abcdefghij)" |});
+  my $fh = FileHandle::Unget->new(qq{"$^X" -e "print q(abcdefghij)" |});
 
   my $buffer;
   read($fh, $buffer, 6);

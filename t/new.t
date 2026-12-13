@@ -1,7 +1,8 @@
 use strict;
+use warnings;
 use FileHandle::Unget;
 use File::Spec::Functions qw(:ALL);
-use Test::More tests => 13;
+use Test::More tests => 14;
 use File::Temp;
 use lib 't';
 use Test::Utils qw( read_text );
@@ -11,13 +12,13 @@ close $tmp;
 
 # Test "print" and "syswrite" to write/append a file, close $fh
 {
-  my $fh1 = new FileHandle(">" . $tmp->filename);
-  my $fh = new FileHandle::Unget($fh1);
+  my $fh1 = FileHandle->new(">" . $tmp->filename);
+  my $fh = FileHandle::Unget->new($fh1);
   print $fh "first line\n";
   close $fh;
 
-  $fh1 = new FileHandle(">>" . $tmp->filename);
-  $fh = new FileHandle::Unget($fh1);
+  $fh1 = FileHandle->new(">>" . $tmp->filename);
+  $fh = FileHandle::Unget->new($fh1);
   syswrite $fh, "second line\n";
   FileHandle::Unget::close($fh);
 
@@ -29,8 +30,8 @@ close $tmp;
 
 # Test input_line_number and scalar line reading, $fh->close
 {
-  my $fh1 = new FileHandle($tmp->filename);
-  my $fh = new FileHandle::Unget($fh1);
+  my $fh1 = FileHandle->new($tmp->filename);
+  my $fh = FileHandle::Unget->new($fh1);
 
   # 2
   is($fh->input_line_number(),0,'input_line_number()');
@@ -48,8 +49,8 @@ close $tmp;
 
 # Test array line reading, eof $fh
 {
-  my $fh1 = new FileHandle($tmp->filename);
-  my $fh = new FileHandle::Unget($fh1);
+  my $fh1 = FileHandle->new($tmp->filename);
+  my $fh = FileHandle::Unget->new($fh1);
 
   my @lines = <$fh>;
   # 5
@@ -67,8 +68,8 @@ close $tmp;
 
 # Test byte reading
 {
-  my $fh1 = new FileHandle($tmp->filename);
-  my $fh = new FileHandle::Unget($fh1);
+  my $fh1 = FileHandle->new($tmp->filename);
+  my $fh = FileHandle::Unget->new($fh1);
 
   my $buf;
   my $result = read($fh, $buf, 8);
@@ -83,8 +84,8 @@ close $tmp;
 
 # Test byte ->reading
 {
-  my $fh1 = new FileHandle($tmp->filename);
-  my $fh = new FileHandle::Unget($fh1);
+  my $fh1 = FileHandle->new($tmp->filename);
+  my $fh = FileHandle::Unget->new($fh1);
 
   my $buf;
   my $result = $fh->read($buf, 8);
@@ -105,4 +106,16 @@ close $tmp;
 
   # 13
   is(getc($fh), 'x', 'Unget on a second new_tmpfile handle');
+}
+
+# A bareword filehandle passed as a glob
+{
+  open FH, '<', $tmp->filename or die "Can't open $tmp: $!";
+  my $fh = FileHandle::Unget->new(*FH);
+  $fh->ungets("x\n");
+
+  # 14
+  is(scalar <FH>, "x\n", 'new(*FH)');
+
+  close FH;
 }

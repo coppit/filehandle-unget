@@ -1,4 +1,5 @@
 use strict;
+use warnings;
 use FileHandle::Unget;
 use Test::More tests => 1;
 use File::Temp;
@@ -10,7 +11,7 @@ close $tmp;
 
 # binmode() must apply the given layer
 {
-  my $fh = new FileHandle::Unget($tmp->filename);
+  my $fh = FileHandle::Unget->new($tmp->filename);
   binmode($fh, ':crlf');
 
   # 1

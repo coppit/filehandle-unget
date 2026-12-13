@@ -6,6 +6,7 @@ use warnings;
 
 use Exporter;
 use FileHandle;
+use Symbol ();
 use Scalar::Util qw( weaken );
 
 our @ISA = qw( Exporter FileHandle );
@@ -75,8 +76,15 @@ sub new
 {
   my $class = shift;
 
-  # An existing filehandle gets unget support added to it
-  return $class->_tie_unget_buffer(shift) if defined $_[0] && defined fileno $_[0];
+  # An existing filehandle gets unget support added to it. A glob such as *FH is replaced by a reference to
+  # it.
+  if (defined $_[0] && defined fileno $_[0])
+  {
+    my $fh = shift;
+    $fh = Symbol::qualify_to_ref("$fh", scalar caller) unless ref $fh;
+
+    return $class->_tie_unget_buffer($fh);
+  }
 
   my $self = $class->SUPER::new(@_);
   return undef unless defined $self; ## no critic (ProhibitExplicitReturnUndef)
@@ -198,59 +206,10 @@ package FileHandle::Unget::Tie;
 use strict;
 use warnings;
 
-use FileHandle;
+use Carp ();
 use bytes ();
 
-our @ISA = qw( IO::Handle );
-
 our $VERSION = '0.10';
-
-our $AUTOLOAD;
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-my %tie_mapping = (
-  PRINT => 'print', PRINTF => 'printf', WRITE => 'syswrite',
-  READLINE => 'getline_wrapper', GETC => 'getc', READ => 'read', CLOSE => 'close',
-  BINMODE => 'binmode', OPEN => 'open', EOF => 'eof', FILENO => 'fileno',
-  SEEK => 'seek', TELL => 'tell', FETCH => 'fetch',
-);
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-# Define each tie method on first use. A method this package implements is called directly. Any other is passed on to
-# the real filehandle.
-sub AUTOLOAD
-{
-  my $name = $AUTOLOAD;
-  $name =~ s/.*://;
-
-  die "Unhandled function $name!" unless exists $tie_mapping{$name};
-
-  my $sub = $tie_mapping{$name};
-
-  no strict 'refs'; ## no critic (strict)
-  *{$name} = sub
-  {
-    my $self = shift;
-
-    return &$sub($self, @_) if defined &$sub;
-
-    $self->_untie;
-    my @result = wantarray ? $self->{'fh'}->$sub(@_) : scalar $self->{'fh'}->$sub(@_);
-    $self->_retie;
-
-    return wantarray ? @result : $result[0];
-  };
-
-  goto &$name;
-}
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-sub DESTROY
-{
-}
 
 #-----------------------------------------------------------------------------------------------------------------------
 
@@ -263,6 +222,34 @@ sub TIEHANDLE
 
   return $self;
 }
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# These tie methods call the real filehandle's method. Closing or reopening the filehandle discards the unget buffer,
+# as it does PerlIO's own.
+{
+  my %methods = (PRINT => 'print', PRINTF => 'printf', WRITE => 'syswrite', CLOSE => 'close', OPEN => 'open');
+
+  for my $tie_method (keys %methods)
+  {
+    my $method = $methods{$tie_method};
+
+    no strict 'refs'; ## no critic (strict)
+    *{$tie_method} = sub
+    {
+      my $self = shift;
+
+      $self->{'filehandle_unget_buffer'} = '' if $method eq 'close' || $method eq 'open';
+
+      $self->_untie;
+      my @result = wantarray ? $self->{'fh'}->$method(@_) : scalar $self->{'fh'}->$method(@_);
+      $self->_retie;
+
+      return wantarray ? @result : $result[0];
+    };
+  }
+}
+
 
 #-----------------------------------------------------------------------------------------------------------------------
 
@@ -292,7 +279,7 @@ sub _retie
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub binmode
+sub BINMODE
 {
   my $self = shift;
 
@@ -310,7 +297,7 @@ sub binmode
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub fileno
+sub FILENO
 {
   my $self = shift;
 
@@ -323,7 +310,7 @@ sub fileno
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub getline_wrapper
+sub READLINE
 {
   goto &getlines if wantarray;
   goto &getline;
@@ -338,50 +325,8 @@ sub getline
   $self->_untie;
 
   local $/ = $self->{'input_record_separator'} if $self->{'has_input_record_separator'};
-  my $input_record_separator = $/;
 
-  my $line;
-
-  if (defined $input_record_separator && $self->{'filehandle_unget_buffer'} =~ /(.*?$input_record_separator)/)
-  {
-    $line = $1;
-    substr($self->{'filehandle_unget_buffer'}, 0, length $line) = '';
-  }
-  # In slurp mode, read the rest of the file with getlines(). getline() didn't always return all of it on some
-  # platforms.
-  elsif (!defined $input_record_separator)
-  {
-    $line = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # Treat (undef) as no lines, as getlines() below does
-    @other_lines = () if @other_lines && !defined $other_lines[0];
-
-    if ($line eq '' && !@other_lines)
-    {
-      $line = undef;
-    }
-    else
-    {
-      $line .= join('', @other_lines);
-    }
-  }
-  else
-  {
-    $line = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my $templine = $self->{'fh'}->getline(@_);
-
-    if ($line eq '' && !defined $templine)
-    {
-      $line = undef;
-    }
-    elsif (defined $templine)
-    {
-      $line .= $templine;
-    }
-  }
+  my $line = $self->_read_record;
 
   $self->_retie;
 
@@ -397,55 +342,76 @@ sub getlines
   $self->_untie;
 
   local $/ = $self->{'input_record_separator'} if $self->{'has_input_record_separator'};
-  my $input_record_separator = $/;
 
-  my @buffer_lines;
+  my @lines;
 
-  if (defined $input_record_separator)
-  {
-    $self->{'filehandle_unget_buffer'} =~ s/^(.*$input_record_separator)/push @buffer_lines, $1;''/mge;
+  push @lines, $self->_read_record while $self->{'filehandle_unget_buffer'} ne '';
 
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # The unget buffer's last partial line is the start of the filehandle's first line
-    if (@other_lines)
-    {
-      substr($other_lines[0], 0, 0) = $self->{'filehandle_unget_buffer'} if defined $other_lines[0];
-    }
-    elsif ($self->{'filehandle_unget_buffer'} ne '')
-    {
-      unshift @other_lines, $self->{'filehandle_unget_buffer'};
-    }
-
-    $self->{'filehandle_unget_buffer'} = '';
-
-    push @buffer_lines, @other_lines;
-  }
-  else
-  {
-    $buffer_lines[0] = $self->{'filehandle_unget_buffer'};
-    $self->{'filehandle_unget_buffer'} = '';
-    my @other_lines = $self->{'fh'}->getlines(@_);
-
-    # At end of file this returns (undef) rather than an empty list. Changing that would change the API.
-    if ($buffer_lines[0] eq '' && !defined $other_lines[0])
-    {
-      $buffer_lines[0] = undef;
-    }
-    else
-    {
-      $buffer_lines[0] .= join('', @other_lines);
-    }
-  }
+  push @lines, $self->{'fh'}->getlines;
 
   $self->_retie;
 
-  return @buffer_lines;
+  return @lines;
 }
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub getc
+# Read one record, as readline() does for the current $/: the rest of the file if it's undef, a paragraph if it's '',
+# N characters if it's a reference to N, and otherwise up to and including the separator. The handle must be untied.
+#
+# Records come from the unget buffer first. Once it's empty, the real filehandle does the reading, so that the results
+# are exactly those of readline(), including its end-of-file behavior.
+sub _read_record
+{
+  my $self = shift;
+
+  my $buffer = \$self->{'filehandle_unget_buffer'};
+
+  # Paragraph mode skips leading newlines
+  $$buffer =~ s/^\n+// if defined $/ && !ref $/ && $/ eq '';
+
+  return $self->{'fh'}->getline if $$buffer eq '';
+
+  if (!defined $/)
+  {
+    my $rest = $self->{'fh'}->getline;
+    my $record = $$buffer . (defined $rest ? $rest : '');
+    $$buffer = '';
+
+    return $record;
+  }
+
+  if (ref $/)
+  {
+    my $record = substr($$buffer, 0, ${$/}, '');
+    read($self->{'fh'}, $record, ${$/} - length $record, length $record) if length $record < ${$/};
+
+    return $record;
+  }
+
+  my $separator = $/ eq '' ? "\n\n" : $/;
+
+  my $record = $$buffer;
+  $$buffer = '';
+
+  if (index($record, $separator) == -1)
+  {
+    local $/ = $separator;
+    my $rest = $self->{'fh'}->getline;
+    $record .= $rest if defined $rest;
+  }
+
+  # The separator can be in the buffer, or span the end of the buffer and the start of the line read from the file.
+  # Either way, put back whatever follows it.
+  my $end = index($record, $separator);
+  $$buffer = substr($record, $end + length $separator, length $record, '') if $end != -1;
+
+  return $record;
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+sub GETC
 {
   my $self = shift;
 
@@ -471,9 +437,13 @@ sub getc
 
 # Arguments are (self, scalar, length, offset), as for the built-in read(). The scalar is used through $_[0] so that
 # the caller's variable is modified.
-sub read
+sub READ
 {
   my $self = shift;
+
+  # Like read(), make the scalar a string first, then reject an offset before its start
+  $_[0] = '' unless defined $_[0];
+  Carp::croak('Offset outside string') if defined $_[2] && $_[2] < -length $_[0];
 
   $self->_untie;
 
@@ -494,7 +464,9 @@ sub read
 
     if (defined $offset)
     {
-      $$scalar = '' unless defined $$scalar;
+      # Like read(), pad with nulls up to an offset past the end
+      $$scalar .= "\0" x ($offset - length $$scalar) if $offset > length $$scalar;
+
       substr($$scalar, $offset) = $read_string;
     }
     else
@@ -521,7 +493,7 @@ sub read
 #-----------------------------------------------------------------------------------------------------------------------
 
 # Use the built-in seek if it works. Otherwise (e.g. on a pipe), seek forward within the unget buffer.
-sub seek
+sub SEEK
 {
   my $self = shift;
   my $position = shift;
@@ -583,7 +555,7 @@ sub seek
 #-----------------------------------------------------------------------------------------------------------------------
 
 # Report the position of the next byte to be read, which is the filehandle's position minus the unget buffer's length
-sub tell
+sub TELL
 {
   my $self = shift;
 
@@ -599,7 +571,7 @@ sub tell
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub eof
+sub EOF
 {
   my $self = shift;
 
@@ -625,15 +597,6 @@ sub _byte_length
   utf8::upgrade($text) if grep { $_ eq 'utf8' } PerlIO::get_layers($self->{'fh'});
 
   return bytes::length($text);
-}
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-sub fetch
-{
-  my $self = shift;
-
-  return $self;
 }
 
 1;
@@ -669,10 +632,13 @@ provides a version of ungetc that allows you to unget more than one character.
 It also provides ungets to unget a string.
 
 This module is useful if the filehandle refers to a stream for which you can't
-just C<seek()> backwards. Some operating systems support multi-byte
-C<ungetc()>, but this is not guaranteed. Use this module if you want a
-portable solution. In addition, on some operating systems, eof() will not be
-reset if you ungetc after having read to the end of the file.
+just C<seek()> backwards.
+
+Since Perl 5.8, the C<ungetc()> method of a plain FileHandle can also push back
+any number of characters, including on pipes and after reaching the end of the
+file, so this module is no longer needed for that alone. It still provides
+C<ungets()> to push back a string in one call, C<buffer()> to inspect or
+replace the pushed-back data, and a per-filehandle input record separator.
 
 NOTE: Using C<sysread()> with C<ungetc()> and other buffering functions is
 still a bad idea.
@@ -687,8 +653,8 @@ with the following exceptions.
 =item new ( ARGS )
 
 The constructor is exactly the same as that of FileHandle, except that you can
-also call it with an existing IO::Handle object to "attach" unget semantics to
-a pre-existing handle.
+also call it with an existing IO::Handle object, or a filehandle glob such as
+*FH or \*FH, to "attach" unget semantics to a pre-existing handle.
 
 
 =item $fh->ungetc ( ORD )
@@ -720,6 +686,8 @@ Get or set the per-filehandle input record separator. If an argument is
 specified, the input record separator for the filehandle is made independent of
 the global $/. Until this method is called (and after
 clear_input_record_separator is called) the global $/ is used.
+Every value of $/ works, including undef, "" (paragraph mode) and a reference to
+an integer (record mode).
 
 Note that a return value of "undef" is ambiguous. It can either mean that this
 method has never been called with an argument, or it can mean that it was called
@@ -771,15 +739,15 @@ check for eof, then call binmode. For example:
   # First line
   # Second line
 
-  open FH, "$^X -e \"open F, '$0';binmode STDOUT;print <F>\" |";
+  open my $fh, "$^X -e \"open F, '$0';binmode STDOUT;print <F>\" |";
 
-  eof(FH);
-  binmode(FH);
+  eof($fh);
+  binmode($fh);
 
-  print "First line:", scalar <FH>, "\n";
-  print "Second line:", scalar <FH>, "\n";
+  print "First line:", scalar <$fh>, "\n";
+  print "Second line:", scalar <$fh>, "\n";
 
-  close FH;
+  close $fh;
 
 One solution is to make sure that you only call binmode immediately after
 opening the filehandle. I'm not aware of any workaround for this bug that

@@ -18,6 +18,7 @@ t/close.t
 t/core_pipe.t
 t/dumper.t
 t/encoding_layer.t
+t/equivalence.t
 t/eof.t
 t/filehandle.t
 t/fileno.t

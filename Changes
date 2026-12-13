@@ -19,6 +19,21 @@ Revision history for FileHandle-Unget
   - With a decoding layer such as :encoding(UTF-8), return characters from the
     unget buffer and count it in bytes for tell() and seek(), as FileHandle
     does, instead of mixing bytes and characters
+  - Fix readline() when $/ is a string with regex characters such as "|" or
+    ".", "" (paragraph mode, which looped forever) or a reference to a
+    record length
+  - Fix read() with an offset past the end of the scalar dying with "substr
+    outside of string" instead of padding with nulls, and make an offset
+    before its start die with "Offset outside string", as read() does
+  - Define the tie methods directly instead of through AUTOLOAD, and use
+    lexical filehandles in the documentation and indirect-object-free
+    constructor calls in the tests
+  - Discard ungot data when the filehandle is closed or reopened, as
+    FileHandle does, instead of returning it from the next read
+  - Accept a bareword filehandle glob in new(*FH), which died with "Can't
+    weaken a nonreference"
+  - Note in the documentation that since Perl 5.8, FileHandle's own ungetc()
+    can push back more than one character
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
