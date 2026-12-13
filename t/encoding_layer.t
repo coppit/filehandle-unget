@@ -14,7 +14,8 @@ sub open_utf8
   my $class = shift;
 
   my $fh = $class->new($tmp->filename);
-  binmode $fh, ':encoding(UTF-8)';
+  # :raw drops the :crlf layer on Windows, whose tell() is unreliable under a decoding layer
+  binmode $fh, ':raw:encoding(UTF-8)';
 
   return $fh;
 }
