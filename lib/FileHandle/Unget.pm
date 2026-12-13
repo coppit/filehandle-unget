@@ -98,6 +98,18 @@ sub new_from_fd
 
 #-----------------------------------------------------------------------------------------------------------------------
 
+sub new_tmpfile
+{
+  my $class = shift;
+
+  my $self = $class->SUPER::new_tmpfile(@_);
+  return undef unless defined $self; ## no critic (ProhibitExplicitReturnUndef)
+
+  return $class->_tie_unget_buffer($self);
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
 # Tie the filehandle to FileHandle::Unget::Tie, which holds the unget buffer and serves reads from it before the
 # filehandle, then bless the filehandle into $class.
 sub _tie_unget_buffer

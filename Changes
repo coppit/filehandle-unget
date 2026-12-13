@@ -15,6 +15,7 @@ Revision history for FileHandle-Unget
   - Fix binmode() ignoring its layer argument and warning about it
   - Fix seek($fh, N, 1) within the unget buffer of an unseekable handle such
     as a pipe failing with "Seeking forward is not yet implemented"
+  - Make new_tmpfile() return a handle that supports unget
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
