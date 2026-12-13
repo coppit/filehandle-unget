@@ -198,6 +198,7 @@ package FileHandle::Unget::Tie;
 use strict;
 use warnings;
 
+use Carp ();
 use FileHandle;
 use bytes ();
 
@@ -454,6 +455,10 @@ sub read
 {
   my $self = shift;
 
+  # Like read(), make the scalar a string first, then reject an offset before its start
+  $_[0] = '' unless defined $_[0];
+  Carp::croak('Offset outside string') if defined $_[2] && $_[2] < -length $_[0];
+
   $self->_untie;
 
   my $scalar = \$_[0];
@@ -473,7 +478,9 @@ sub read
 
     if (defined $offset)
     {
-      $$scalar = '' unless defined $$scalar;
+      # Like read(), pad with nulls up to an offset past the end
+      $$scalar .= "\0" x ($offset - length $$scalar) if $offset > length $$scalar;
+
       substr($$scalar, $offset) = $read_string;
     }
     else

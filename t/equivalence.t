@@ -4,7 +4,7 @@ use warnings;
 use FileHandle;
 use FileHandle::Unget;
 use File::Temp;
-use Test::More tests => 1;
+use Test::More tests => 2;
 
 my $data = "a.b|c\nd|e\r\n\npara2 line\n\n\nend|\n\n|x";
 
@@ -84,4 +84,42 @@ sub read_records
 
   # 1
   is_deeply(\@mismatches, [], 'readline() with each $/');
+}
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# read() must handle lengths and offsets as for a FileHandle, including padding and errors
+{
+  my @mismatches;
+
+  for my $count (0 .. 6)
+  {
+    for my $length (0 .. 8)
+    {
+      for my $offset (undef, 0, 3, 6, -1, -2)
+      {
+        for my $initial (undef, '', 'xyz')
+        {
+          my @results;
+
+          for my $fh (FileHandle->new($tmp->filename), open_ungot($count, 0))
+          {
+            binmode $fh;
+
+            my $scalar = $initial;
+            my $result = eval { defined $offset ? read($fh, $scalar, $length, $offset) : read($fh, $scalar, $length) };
+            $result = $@ =~ /^Offset outside string/ ? 'died' : 'error' unless defined $result;
+
+            push @results, join("\0", $result, defined $scalar ? $scalar : 'undef', tell $fh);
+          }
+
+          push @mismatches, join(', ', $count, $length, map { defined $_ ? $_ : 'undef' } $offset, $initial)
+            unless $results[0] eq $results[1];
+        }
+      }
+    }
+  }
+
+  # 2
+  is_deeply(\@mismatches, [], 'read() with each length and offset');
 }

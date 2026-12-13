@@ -22,6 +22,9 @@ Revision history for FileHandle-Unget
   - Fix readline() when $/ is a string with regex characters such as "|" or
     ".", "" (paragraph mode, which looped forever) or a reference to a
     record length
+  - Fix read() with an offset past the end of the scalar dying with "substr
+    outside of string" instead of padding with nulls, and make an offset
+    before its start die with "Offset outside string", as read() does
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
