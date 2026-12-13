@@ -199,59 +199,9 @@ use strict;
 use warnings;
 
 use Carp ();
-use FileHandle;
 use bytes ();
 
-our @ISA = qw( IO::Handle );
-
 our $VERSION = '0.10';
-
-our $AUTOLOAD;
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-my %tie_mapping = (
-  PRINT => 'print', PRINTF => 'printf', WRITE => 'syswrite',
-  READLINE => 'getline_wrapper', GETC => 'getc', READ => 'read', CLOSE => 'close',
-  BINMODE => 'binmode', OPEN => 'open', EOF => 'eof', FILENO => 'fileno',
-  SEEK => 'seek', TELL => 'tell', FETCH => 'fetch',
-);
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-# Define each tie method on first use. A method this package implements is called directly. Any other is passed on to
-# the real filehandle.
-sub AUTOLOAD
-{
-  my $name = $AUTOLOAD;
-  $name =~ s/.*://;
-
-  die "Unhandled function $name!" unless exists $tie_mapping{$name};
-
-  my $sub = $tie_mapping{$name};
-
-  no strict 'refs'; ## no critic (strict)
-  *{$name} = sub
-  {
-    my $self = shift;
-
-    return &$sub($self, @_) if defined &$sub;
-
-    $self->_untie;
-    my @result = wantarray ? $self->{'fh'}->$sub(@_) : scalar $self->{'fh'}->$sub(@_);
-    $self->_retie;
-
-    return wantarray ? @result : $result[0];
-  };
-
-  goto &$name;
-}
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-sub DESTROY
-{
-}
 
 #-----------------------------------------------------------------------------------------------------------------------
 
@@ -264,6 +214,31 @@ sub TIEHANDLE
 
   return $self;
 }
+
+#-----------------------------------------------------------------------------------------------------------------------
+
+# These tie methods call the real filehandle's method
+{
+  my %methods = (PRINT => 'print', PRINTF => 'printf', WRITE => 'syswrite', CLOSE => 'close', OPEN => 'open');
+
+  for my $tie_method (keys %methods)
+  {
+    my $method = $methods{$tie_method};
+
+    no strict 'refs'; ## no critic (strict)
+    *{$tie_method} = sub
+    {
+      my $self = shift;
+
+      $self->_untie;
+      my @result = wantarray ? $self->{'fh'}->$method(@_) : scalar $self->{'fh'}->$method(@_);
+      $self->_retie;
+
+      return wantarray ? @result : $result[0];
+    };
+  }
+}
+
 
 #-----------------------------------------------------------------------------------------------------------------------
 
@@ -293,7 +268,7 @@ sub _retie
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub binmode
+sub BINMODE
 {
   my $self = shift;
 
@@ -311,7 +286,7 @@ sub binmode
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub fileno
+sub FILENO
 {
   my $self = shift;
 
@@ -324,7 +299,7 @@ sub fileno
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub getline_wrapper
+sub READLINE
 {
   goto &getlines if wantarray;
   goto &getline;
@@ -451,7 +426,7 @@ sub GETC
 
 # Arguments are (self, scalar, length, offset), as for the built-in read(). The scalar is used through $_[0] so that
 # the caller's variable is modified.
-sub read
+sub READ
 {
   my $self = shift;
 
@@ -507,7 +482,7 @@ sub read
 #-----------------------------------------------------------------------------------------------------------------------
 
 # Use the built-in seek if it works. Otherwise (e.g. on a pipe), seek forward within the unget buffer.
-sub seek
+sub SEEK
 {
   my $self = shift;
   my $position = shift;
@@ -569,7 +544,7 @@ sub seek
 #-----------------------------------------------------------------------------------------------------------------------
 
 # Report the position of the next byte to be read, which is the filehandle's position minus the unget buffer's length
-sub tell
+sub TELL
 {
   my $self = shift;
 
@@ -585,7 +560,7 @@ sub tell
 
 #-----------------------------------------------------------------------------------------------------------------------
 
-sub eof
+sub EOF
 {
   my $self = shift;
 
@@ -611,15 +586,6 @@ sub _byte_length
   utf8::upgrade($text) if grep { $_ eq 'utf8' } PerlIO::get_layers($self->{'fh'});
 
   return bytes::length($text);
-}
-
-#-----------------------------------------------------------------------------------------------------------------------
-
-sub fetch
-{
-  my $self = shift;
-
-  return $self;
 }
 
 1;
@@ -759,15 +725,15 @@ check for eof, then call binmode. For example:
   # First line
   # Second line
 
-  open FH, "$^X -e \"open F, '$0';binmode STDOUT;print <F>\" |";
+  open my $fh, "$^X -e \"open F, '$0';binmode STDOUT;print <F>\" |";
 
-  eof(FH);
-  binmode(FH);
+  eof($fh);
+  binmode($fh);
 
-  print "First line:", scalar <FH>, "\n";
-  print "Second line:", scalar <FH>, "\n";
+  print "First line:", scalar <$fh>, "\n";
+  print "Second line:", scalar <$fh>, "\n";
 
-  close FH;
+  close $fh;
 
 One solution is to make sure that you only call binmode immediately after
 opening the filehandle. I'm not aware of any workaround for this bug that

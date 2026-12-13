@@ -25,6 +25,9 @@ Revision history for FileHandle-Unget
   - Fix read() with an offset past the end of the scalar dying with "substr
     outside of string" instead of padding with nulls, and make an offset
     before its start die with "Offset outside string", as read() does
+  - Define the tie methods directly instead of through AUTOLOAD, and use
+    lexical filehandles in the documentation and indirect-object-free
+    constructor calls in the tests
 
 0.1701  2026-12-06
   - Add a release workflow that uploads to CPAN after the maintainer
