@@ -1,5 +1,11 @@
 Revision history for FileHandle-Unget
 
+0.1703  Not Released
+  - Replace the Free Software Foundation's old postal address in LICENSE with
+    its web addresses, as in the FSF's current license text. Thanks to
+    pghmcfc for the report.
+    https://github.com/coppit/filehandle-unget/issues/9
+
 0.1702  2026-12-14
   - Drop Broc Seib from the README copyright line; he wrote CGI::Cache, not
     this module
