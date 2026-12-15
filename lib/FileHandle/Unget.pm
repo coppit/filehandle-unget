@@ -11,7 +11,7 @@ use Scalar::Util qw( weaken );
 
 our @ISA = qw( Exporter FileHandle );
 
-our $VERSION = '0.1702';
+our $VERSION = '0.1703';
 
 our @EXPORT = @FileHandle::EXPORT;
 our @EXPORT_OK = @FileHandle::EXPORT_OK;
